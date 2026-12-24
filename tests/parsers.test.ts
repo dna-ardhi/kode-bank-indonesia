@@ -9,7 +9,7 @@ import { parseSknbi } from "../scripts/sync/parse-sknbi.ts";
 
 const fixture = (f: string) => readFileSync(new URL(`fixtures/${f}`, import.meta.url));
 const bifastPdf = fixture("bi-fast-2026-09-24.pdf");
-const sknbiPdf = fixture("sknbi-2026-09-24.pdf");
+const sknbiPdf = fixture("sknbi-2026-11-25.pdf");
 
 describe("parseBifast (Per 24 Sept 2026)", async () => {
   const { as_of, rows } = await parseBifast(bifastPdf);
@@ -45,19 +45,18 @@ describe("parseBifast (Per 24 Sept 2026)", async () => {
   });
 });
 
-describe("parseSknbi (Per 24 Sept 2026)", async () => {
+describe("parseSknbi (created 25 Nov 2026)", async () => {
   const { as_of, rows } = await parseSknbi(sknbiPdf);
 
-  it("returns every participant", () => expect(rows).toHaveLength(125));
-  it("reads the edition date", () => expect(as_of).toBe("2026-09-24"));
-  it("matches the total checkmark count in the PDF", () => {
-    expect(rows.reduce((n, r) => n + r.services.length, 0)).toBe(498);
+  it("returns every participant", () => expect(rows).toHaveLength(124));
+  it("uses the PDF creation date", () => expect(as_of).toBe("2026-11-25"));
+  it("pairs BIC and name on every page", () => {
+    expect(rows[0]).toEqual({ bic: "ABALIDBS", name: "PT. BANK PEMBANGUNAN DAERAH BALI", services: [] });
+    expect(rows.find((r) => r.bic === "CENAIDJA")?.name).toBe("PT. BANK CENTRAL ASIA Tbk."); // page 2
+    expect(rows.at(-1)).toEqual({ bic: "YUDBIDJ1", name: "PT. BANK NEO COMMERCE, TBK", services: [] });
   });
-
-  // Documents the known defect in this edition (see parse-sknbi.ts). If BI fixes the file, this
-  // fails on the next fixture update, which is the cue to start trusting SKNBI names again.
-  it("has names misaligned with BICs in this edition", () => {
-    expect(rows.find((r) => r.bic === "CENAIDJA")?.name).toBe("PT. BANK MEGA SYARIAH");
+  it("rejects the previous layout", async () => {
+    await expect(parseSknbi(fixture("sknbi-2026-09-24.pdf"))).rejects.toThrow(/expected header/);
   });
 });
 

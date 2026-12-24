@@ -15,7 +15,7 @@ description: Where names, BICs and bank codes come from, including the limits of
 
 ## Why SKNBI is used for BICs only
 
-The current SKNBI PDF edition (as of 24 September 2026) has a name column that **doesn't line up** with its BIC column: the names are the BI-FAST list pasted in order. So we only use its list of member BICs, not its names. A test in the repo pins this, and will fail if BI fixes the PDF, as a reminder to re-check.
+The SKNBI PDF edition of 24 September 2026 had a name column that **didn't line up** with its BIC column: the names were the BI-FAST list pasted in order. The November 2026 edition looks right again, but we still only use its list of member BICs. Names come from BI-FAST.
 
 ## About bank codes
 

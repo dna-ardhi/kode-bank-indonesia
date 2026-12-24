@@ -1,15 +1,23 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseAspiQris } from "./parse-aspi-qris.ts";
 
 export type Kind = "pdf" | "xlsx" | "html";
 /** `link` set: `url` is a page, and the file is the first href on it matching `link`. */
-export type Source = { key: string; url: string; file: string; kind: Kind; link?: RegExp };
+export type Source = {
+  key: string;
+  url: string;
+  file: string;
+  kind: Kind;
+  link?: RegExp;
+  /** An HTTP 403 skips this source with a warning instead of failing the sync. */
+  mayBlock?: true;
+};
 export type Hashes = Record<string, { sha256: string; updated_at: string }>;
 export type FetchResult = {
   key: string;
-  status: "new" | "changed" | "unchanged" | "failed";
+  status: "new" | "changed" | "unchanged" | "failed" | "blocked";
   sha256?: string;
   error?: string;
 };
@@ -46,6 +54,7 @@ export const SOURCES: Source[] = [
     url: "https://aspi-indonesia.or.id/standar-dan-layanan/qris/",
     file: "aspi-qris.html",
     kind: "html",
+    mayBlock: true, // answers 403 to GitHub's runners; its data is review evidence only
   },
 ];
 
@@ -110,7 +119,7 @@ export async function fetchSources({ write = false } = {}): Promise<FetchResult[
   const today = new Date().toISOString().slice(0, 10);
 
   const results = await Promise.all(
-    SOURCES.map(async ({ key, url, file, kind, link }): Promise<FetchResult> => {
+    SOURCES.map(async ({ key, url, file, kind, link, mayBlock }): Promise<FetchResult> => {
       try {
         const fileUrl = link
           ? findLink(new TextDecoder().decode(await download(url, "html")), url, link)
@@ -126,7 +135,10 @@ export async function fetchSources({ write = false } = {}): Promise<FetchResult[
         if (status !== "unchanged") next[key] = { sha256: hash, updated_at: today };
         return { key, status, sha256: hash };
       } catch (err) {
-        return { key, status: "failed", error: err instanceof Error ? err.message : String(err) };
+        const error = err instanceof Error ? err.message : String(err);
+        if (!mayBlock || error !== "HTTP 403") return { key, status: "failed", error };
+        rmSync(new URL(file, rawDir), { force: true }); // so diff.ts skips it instead of reading an old copy
+        return { key, status: "blocked", error };
       }
     }),
   );
@@ -139,5 +151,8 @@ export async function fetchSources({ write = false } = {}): Promise<FetchResult[
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const results = await fetchSources({ write: process.argv.includes("--write") });
   console.log(JSON.stringify(results, null, 2));
+  for (const r of results)
+    if (r.status === "blocked")
+      console.error(`::warning::${r.key} was not checked (${r.error}); run the sync locally to check it`);
   if (results.some((r) => r.status === "failed")) process.exit(1);
 }

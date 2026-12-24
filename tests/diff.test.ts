@@ -17,7 +17,7 @@ import type { Institution } from "../src/index.ts";
 
 const fixture = (f: string) => readFileSync(new URL(`fixtures/${f}`, import.meta.url));
 const bifast = await parseBifast(fixture("bi-fast-2026-09-24.pdf"));
-const sknbi = await parseSknbi(fixture("sknbi-2026-09-24.pdf"));
+const sknbi = await parseSknbi(fixture("sknbi-2026-11-25.pdf"));
 const qris = parseAspiQris(fixture("aspi-qris-2026-11-21.html").toString("utf8"));
 const ojk = parseOjkBanks(fixture("ojk-bank-umum-2026-06.xlsx"));
 const banks = banksJson as Institution[];
@@ -40,6 +40,7 @@ describe("diffSources", () => {
     expect(r.banks).toEqual(banks);
     expect(r.ewallets).toEqual(ewallets);
     expect(r.report).toContain("No participant changes");
+    expect(r.report).toContain("ASPI QRIS was not checked");
   });
 
   it("proposes a stub record for a new participant", () => {
