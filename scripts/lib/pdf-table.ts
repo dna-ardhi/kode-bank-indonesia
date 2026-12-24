@@ -1,13 +1,13 @@
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, type PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export type Participant = { bic: string; name: string; services: string[] };
 export type ParticipantList = { as_of: string; rows: Participant[] };
 /** `header` is a text item that appears once per page above the column, e.g. "Bulk Credit". */
 export type ServiceColumn = { key: string; header: string };
 
-type Item = { s: string; x: number; y: number; cx: number };
+export type Item = { s: string; x: number; y: number; cx: number };
 
-const BIC = /^[A-Z0-9]{8}([A-Z0-9]{3})?$/;
+export const BIC = /^[A-Z0-9]{8}([A-Z0-9]{3})?$/;
 const CHECK = "✓";
 const LINE_TOLERANCE = 2; // pt; items on one table row share a baseline
 const COLUMN_TOLERANCE = 30; // pt; max distance from a checkmark to its header's center
@@ -57,13 +57,7 @@ export async function parseParticipantPdf(
   try {
     for (let p = 1; p <= doc.numPages; p++) {
       const where = `page ${p}`;
-      const content = await (await doc.getPage(p)).getTextContent();
-      const items: Item[] = content.items
-        .filter((i) => "str" in i && i.str.trim() !== "")
-        .map((i) => {
-          const t = i as { str: string; transform: number[]; width: number };
-          return { s: t.str.trim(), x: t.transform[4], y: t.transform[5], cx: t.transform[4] + t.width / 2 };
-        });
+      const items = await pageItems(await doc.getPage(p));
 
       const headers = columns.map((c) => {
         const found = items.filter((i) => i.s === c.header);
@@ -134,8 +128,19 @@ export async function parseParticipantPdf(
   return { as_of: asOf, rows };
 }
 
+/** The page's non-blank text items with their positions. */
+export async function pageItems(page: PDFPageProxy): Promise<Item[]> {
+  const content = await page.getTextContent();
+  return content.items
+    .filter((i) => "str" in i && i.str.trim() !== "")
+    .map((i) => {
+      const t = i as { str: string; transform: number[]; width: number };
+      return { s: t.str.trim(), x: t.transform[4], y: t.transform[5], cx: t.transform[4] + t.width / 2 };
+    });
+}
+
 /** Groups items into lines (top to bottom), each sorted left to right. */
-function groupLines(items: Item[]): Item[][] {
+export function groupLines(items: Item[]): Item[][] {
   const lines: Item[][] = [];
   for (const item of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
     const line = lines.at(-1);

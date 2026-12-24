@@ -15,7 +15,7 @@ description: Dari mana nama, BIC, dan kode bank berasal, termasuk batasan tiap s
 
 ## Kenapa SKNBI hanya dipakai untuk BIC
 
-Edisi PDF SKNBI saat ini (per 24 September 2026) punya kolom nama yang **nggak sejajar** dengan kolom BIC-nya: namanya seperti daftar BI-FAST yang ditempel urut. Jadi kami hanya memakai daftar BIC anggotanya, bukan namanya. Ada tes di repo yang mengunci kondisi ini, dan akan gagal kalau BI memperbaiki PDF-nya, sebagai pengingat untuk mengecek ulang.
+Edisi PDF SKNBI per 24 September 2026 punya kolom nama yang **nggak sejajar** dengan kolom BIC-nya: namanya seperti daftar BI-FAST yang ditempel urut. Edisi November 2026 terlihat sudah benar lagi, tapi kami tetap hanya memakai daftar BIC anggotanya. Nama diambil dari BI-FAST.
 
 ## Soal kode bank
 

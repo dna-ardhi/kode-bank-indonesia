@@ -111,10 +111,10 @@ Run `pnpm validate && pnpm test && pnpm lint && pnpm typecheck` before consideri
   ASP.NET list with an "Unduh" export and a product-name search. The server starts resetting
   connections after a few scripted form posts, so check e-wallet operators by hand and don't
   automate it.
-- **SKNBI PDF (edition 24 Sept 2026) is defective:** the Nama column (and probably the ✓ columns) is
-  the BI-FAST name list pasted in order, so names don't match the BIC on the same row. Use SKNBI only
-  as a list of member BICs. A test in `tests/parsers.test.ts` pins this. When it fails on a new
-  edition, re-check whether names can be trusted again.
+- **SKNBI PDF:** since the edition created 25 Nov 2026 it is a plain No / BIC / Nama / Nama Singkat table
+  with no ✓ columns and no "Per <date>" footer, so `as_of` is the PDF's creation date. The 24 Sept 2026
+  edition's names did not match the BIC on the same row; they look right again now, but keep using SKNBI
+  only as a list of member BICs (names come from BI-FAST).
 - Parsers must fail loudly on layout changes (row-count tests, strict line checks). Never relax a
   check just to make a new PDF parse; investigate the layout change first.
 
