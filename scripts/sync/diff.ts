@@ -309,7 +309,7 @@ export function diffSources(input: DiffInput) {
   return { banks, ewallets, bprs, evidence, changes, safe, report: report(input, changes) };
 }
 
-function report({ bifast, sknbi }: DiffInput, changes: Change[]) {
+function report({ bifast, sknbi, qris }: DiffInput, changes: Change[]) {
   const of = <K extends Change["kind"]>(k: K) =>
     changes.filter((c): c is Extract<Change, { kind: K }> => c.kind === k);
   const code = (s: string) => `\`${s.replace(/`/g, "")}\``;
@@ -319,6 +319,11 @@ function report({ bifast, sknbi }: DiffInput, changes: Change[]) {
     `BI-FAST edition **${bifast.as_of}** (${bifast.rows.length} participants) · SKNBI edition **${sknbi.as_of}** (${sknbi.rows.length} participants)`,
     "",
   ];
+  if (!qris)
+    lines.push(
+      "> **ASPI QRIS was not checked in this run** (the site blocked the request). Run the sync locally to check it.",
+      "",
+    );
   const section = (title: string, head: string, rows: string[]) => {
     if (rows.length)
       lines.push(`### ${title} (${rows.length})`, "", head, head.replace(/[^|]+/g, "---"), ...rows, "");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertPdf, assertXlsx, compare, findLink, sha256 } from "../scripts/sync/fetch-sources.ts";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -32,5 +32,40 @@ describe("fetch-sources helpers", () => {
 
   it("hashes with SHA-256", () => {
     expect(sha256(enc("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+});
+
+describe("fetchSources when a site blocks us", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.doUnmock("node:fs");
+    vi.resetModules();
+  });
+
+  const statuses = async (httpStatus: number) => {
+    vi.resetModules();
+    // Keep the real sources/ untouched.
+    vi.doMock("node:fs", async (original) => ({
+      ...(await original<typeof import("node:fs")>()),
+      mkdirSync: vi.fn(),
+      rmSync: vi.fn(),
+      writeFileSync: vi.fn(),
+    }));
+    vi.stubGlobal("fetch", async () => new Response("", { status: httpStatus }));
+    vi.useFakeTimers();
+    const { fetchSources } = await import("../scripts/sync/fetch-sources.ts");
+    const results = fetchSources();
+    await vi.runAllTimersAsync();
+    return Object.fromEntries((await results).map((r) => [r.key, r.status]));
+  };
+
+  it("tolerates a 403 from ASPI only", async () => {
+    const { "aspi-qris": aspi, ...others } = await statuses(403);
+    expect(aspi).toBe("blocked");
+    expect(new Set(Object.values(others))).toEqual(new Set(["failed"]));
+  });
+  it("still fails on any other ASPI error", async () => {
+    expect((await statuses(500))["aspi-qris"]).toBe("failed");
   });
 });

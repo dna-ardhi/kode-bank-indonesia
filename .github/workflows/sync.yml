@@ -90,5 +90,5 @@ jobs:
           else
             gh issue create --label sync-failure --title "Official source sync failed" --body "The source sync failed: $RUN_URL
 
-          Likely causes: bi.go.id, ojk.go.id or aspi-indonesia.or.id blocked the runner or was down (the fetch step failed), or a source changed layout (the diff step failed with a parser error). For a layout change, add the new file to tests/fixtures/, update the parser and its tests, then rerun this workflow. Do not try to get around a block."
+          Likely causes: bi.go.id or ojk.go.id blocked the runner, or a source was down (the fetch step failed; a 403 from aspi-indonesia.or.id is only a warning), or a source changed layout (the diff step failed with a parser error). For a layout change, add the new file to tests/fixtures/, update the parser and its tests, then rerun this workflow. Do not try to get around a block."
           fi

@@ -175,7 +175,8 @@ in [`sources/ignored-bics.json`](sources/ignored-bics.json).
 5. Merging to `main` redeploys GitHub Pages.
 
 If the download or the parser fails, for example because Bank Indonesia changed the PDF layout,
-the workflow opens an issue labelled `sync-failure` instead of a PR.
+the workflow opens an issue labelled `sync-failure` instead of a PR. The exception is ASPI's site, which
+blocks GitHub's servers: that check is skipped with a warning, and a maintainer runs it by hand.
 
 ## Versioning
 

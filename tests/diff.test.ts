@@ -40,6 +40,7 @@ describe("diffSources", () => {
     expect(r.banks).toEqual(banks);
     expect(r.ewallets).toEqual(ewallets);
     expect(r.report).toContain("No participant changes");
+    expect(r.report).toContain("ASPI QRIS was not checked");
   });
 
   it("proposes a stub record for a new participant", () => {
